@@ -70,7 +70,7 @@ def scene_composition(scene_dict: dict, dataset: ModelParams):
         gaussians = GaussianModel(dataset.sh_degree, render_type="phong")
         print("Compose scene from GS path:", scene_dict[scene]["path"])
         gaussians.my_load_ply(scene_dict[scene]["path"], quantised=True, half_float=True)
-        
+
         torch_transform = torch.tensor(scene_dict[scene]["transform"], device="cuda").reshape(4, 4)
         gaussians.set_transform(transform=torch_transform)
 
@@ -92,7 +92,7 @@ class ArcBallCamera:
         else:
             self.radius = np.linalg.norm(translate)
             self.original_radius = np.linalg.norm(translate)
-            
+
         # self.radius *= 2
         self.radius *= 2
         self.fovy = fovy  # in degree
@@ -138,7 +138,7 @@ class ArcBallCamera:
     def intrinsics(self):
         focal = self.H / (2 * np.tan(np.radians(self.fovy) / 2))
         return np.array([focal, focal, self.W // 2, self.H // 2], dtype=np.float32)
-    
+
     def reset_view(self):
         self.rot = self.original_rot
         self.radius = self.original_radius
@@ -153,7 +153,7 @@ class ArcBallCamera:
         rot_axis = normalize_vec(np.cross(ball_start, ball_curr))
         q = Quaternion(axis=rot_axis, radians=rot_radians)
         self.rot = self.rot * R.from_matrix(q.inverse.rotation_matrix)
-    
+
     def scale(self, delta):
         self.radius *= 1.1 ** (-delta)
 
@@ -183,7 +183,7 @@ class GUI:
         self.render_fn = render_fn
         self.render_kwargs = render_kwargs
         self.original_palette_colors = [self.render_kwargs["dict_params"]["palette_colors"][TFidx].palette_color for TFidx in range(TFnums)]
-        
+
         #* in case if you wish to use StyleRF-VolVis Camera Control
         # self.cam = OrbitCamera(self.imgW, self.imgH, fovy=fovy * 180 / np.pi, rot=rot, translate=translate, center=center)
         self.cam = ArcBallCamera(self.imgW, self.imgH, fovy=fovy * 180 / np.pi, rot=rot, translate=translate, center=center)
@@ -197,27 +197,27 @@ class GUI:
         self.prev_mouseX = None
         self.prev_mouseY = None
         self.rotating = False
-        
+
         self.light_elevation = 0
         self.light_angle = 180
         self.useHeadlight = True
-        
+
         self.menu = None
         self.mode = None
         self.step()
         self.mode = "phong"
         dpg.create_context()
-        
+
         self.setup_font_theme()
         # dpg.bind_item_font(your_item, default_font)
-        
+
         light_theme = create_theme_imgui_light()
         dpg.bind_theme(light_theme)
         self.register_dpg()
 
     def __del__(self):
         dpg.destroy_context()
-    
+
     def setup_font_theme(self):
         with dpg.font_registry():
             default_font = dpg.add_font("./assets/font/Helvetica.ttf", 16)
@@ -236,7 +236,7 @@ class GUI:
             output = torch.ones(self.imgH, self.imgW, 3, dtype=torch.float32, device='cuda').detach().cpu().numpy()
         else:
             output = render_results[mode]
-            
+
             if mode == "depth":
                 output = (output - output.min()) / (output.max() - output.min())
             elif mode == "num_contrib":
@@ -301,33 +301,33 @@ class GUI:
             self.menu = [self.menu_map[k] for k, v in render_pkg.items() if
                          k not in ["pseudo_normal","render", "num_contrib", "surface_xyz", "diffuse_factor","depth", "shininess", "ambient_factor", "specular_factor", "offset_color", "opacity"] and isinstance(v, torch.Tensor) and np.array(v.shape).prod() % (self.imgH * self.imgW) == 0]
             self.menu = ["Blinn-Phong", "Ambient", "Diffuse", "Specular", "Normal"]
-            
+
         else:
             dpg.set_value("_log_infer_time", f'{t:.4f}ms ({fps} FPS)')
             dpg.set_value("_texture", self.render_buffer)
-    
+
     def add_oneTFSlider(self, TFidx):
         def callback_TF_slider(sender, app_data):
             TFidx = int(sender.replace("_slider_TF", "")) - 1
             with torch.no_grad():
                 self.render_kwargs["dict_params"]["opacity_factors"][TFidx].opacity_factor = torch.tensor(app_data, dtype=torch.float32, device="cuda")
             self.need_update = True
-        
+
         def callback_TF_color_edit(sender, app_data):
             TFidx = int(sender.replace("_color_TF", "")) - 1
             with torch.no_grad():
                 self.render_kwargs["dict_params"]["palette_colors"][TFidx].palette_color = torch.tensor(app_data[:3], dtype=torch.float32, device="cuda")
             self.need_update = True
-        
+
         slider_tag = "_slider_TF" + str(TFidx+1)
         color_tag = "_color_TF" + str(TFidx+1)
         defualt_color = self.render_kwargs["dict_params"]["palette_colors"][TFidx].palette_color.detach().cpu().numpy()
         defualt_color = (defualt_color * 255).astype(np.uint8).tolist()
-        
+
         # indent = self.widget_indent if TFidx == 0 else 0
         indent = 0
         slider_width = (self.ctrlW-10)//self.TFnums # leave some space (10 pixels) at right
-      
+
         with dpg.group():
             dpg.add_text(f"TF{TFidx+1}",indent=indent+slider_width//4)
             dpg.add_slider_float(
@@ -340,14 +340,14 @@ class GUI:
                 # format="",
                 callback=callback_TF_slider,
                 vertical=True,
-                width=slider_width, 
+                width=slider_width,
                 indent=indent
             )
             dpg.add_color_edit(tag=color_tag, default_value=defualt_color, callback=callback_TF_color_edit,
                                no_inputs=True, no_label=True, no_alpha=True, indent=indent+slider_width//4)
 
-            
-        
+
+
 
     def register_dpg(self):
 
@@ -397,40 +397,40 @@ class GUI:
                 def callback_set_fovy(sender, app_data):
                     self.cam.fovy = app_data
                     self.need_update = True
-                    
+
                 with dpg.group(horizontal=True):
                     dpg.add_text("Field of View")
                     dpg.add_slider_int(label="",indent=self.widget_top, min_value=1, max_value=120, format="%d deg",
                                    default_value=self.cam.fovy, callback=callback_set_fovy)
-                    
+
                 def callback_set_BG_color(sender, app_data):
                     bg_color = app_data[:3]
                     bg_color = torch.tensor(bg_color, dtype=torch.float32, device="cuda")
                     self.render_kwargs["bg_color"] = bg_color
                     self.need_update = True
-                  
-                
+
+
                 with dpg.group(horizontal=True):
                     dpg.add_text("Background Color")
                     dpg.add_color_edit(label="", no_alpha=True, default_value=[255, 255, 255],
-                                       indent=self.widget_top, callback=callback_set_BG_color) 
-                
+                                       indent=self.widget_top, callback=callback_set_BG_color)
+
                 def callback_reset_view(sender, app_data):
                     self.cam.reset_view()
                     self.need_update = True
-                
+
                 def callback_save_image(sender, app_data):
                     rendered_img = self.render_buffer
                     rendered_img = (rendered_img*255).astype(np.uint8)[...,[2,1,0]]
                     cv2.imwrite(os.path.join("./GUI_results", f'rendered_img.png'), rendered_img)
                     print("Image Saved")
-                
+
                 with dpg.group(horizontal=True):
                     dpg.add_button(label="Reset View", tag="_button_reset_view", width=self.ctrlW//2, callback=callback_reset_view)
                     dpg.add_button(label="Save Image", tag="_button_save_image",width=self.ctrlW//2, callback=callback_save_image)
                     dpg.bind_item_theme("_button_reset_view", self.theme_button)
                     dpg.bind_item_theme("_button_save_image", self.theme_button)
-                                    
+
             # color & opacity editing
             with dpg.collapsing_header(label="Color & Opacity Editing", default_open=True, leaf=True):
                     with dpg.group(horizontal=True, horizontal_spacing=0):
@@ -449,7 +449,7 @@ class GUI:
                         dpg.add_button(label="Reset Color & Opacity", tag="_button_reset_color_opacity",width=self.ctrlW-15, callback=callback_reset_color_opacity)
                         dpg.bind_item_theme("_button_reset_color_opacity", self.theme_button)
                         # dpg.bind_item_theme("_button_save_color_opacity", self.theme_button)
-                            
+
             # light editing
             with dpg.collapsing_header(label="Light Editing", default_open=True, leaf=True):
                 #* Use Headlight button
@@ -464,7 +464,7 @@ class GUI:
                 with dpg.group(horizontal=True):
                     dpg.add_text("Headlight")
                     dpg.add_checkbox(label="", tag="_checkbox_headlight", callback=callback_headlight, default_value=self.useHeadlight)
-                
+
                 #* Light angle and elevation sliders
                 def callback_light_angle(sender, app_data):
                     if self.useHeadlight:
@@ -473,7 +473,7 @@ class GUI:
                         self.light_angle = app_data
                     else:
                         self.light_elevation = app_data
-                    
+
                     self.render_kwargs["dict_params"]["light_transform"].set_light_theta_phi(self.light_angle, self.light_elevation)
                     self.need_update = True
                 with dpg.group(horizontal=True):
@@ -484,7 +484,7 @@ class GUI:
                     dpg.add_text("Polar")
                     dpg.add_slider_int(label="", tag="_slider_light_elevation", indent=self.widget_indent,
                                        default_value=self.light_elevation, min_value=-90, max_value=90, callback=callback_light_angle)
-                
+
                 #* ambient sldiers
                 def callback_light_multi(sender, app_data):
                     if sender == "_slider_ambient_multi":
@@ -496,23 +496,23 @@ class GUI:
                     elif sender == "_slider_shininess_multi":
                         self.render_kwargs["dict_params"]["light_transform"].shininess_multi = torch.tensor(app_data, dtype=torch.float32, device="cuda")
                     self.need_update = True
-                
+
                 with dpg.group(horizontal=True):
                     dpg.add_text("Ambient")
                     dpg.add_slider_float(label="", tag="_slider_ambient_multi", indent=self.widget_indent, default_value=1, min_value=0, max_value=5, callback=callback_light_multi)
-                
+
                 with dpg.group(horizontal=True):
                     dpg.add_text("Diffuse")
                     dpg.add_slider_float(label="", tag="_slider_light_intensity_multi", indent=self.widget_indent, default_value=1, min_value=0, max_value=5, callback=callback_light_multi)
-                
+
                 with dpg.group(horizontal=True):
                     dpg.add_text("Specular")
                     dpg.add_slider_float(label="", tag="_slider_specular_multi", indent=self.widget_indent, default_value=1, min_value=0, max_value=5, callback=callback_light_multi)
-                
+
                 with dpg.group(horizontal=True):
                     dpg.add_text("Shininess")
                     dpg.add_slider_float(label="", tag="_slider_shininess_multi", indent=self.widget_indent, default_value=1, min_value=1, max_value=5, callback=callback_light_multi)
-            
+
             # debug info
             if self.debug:
                 with dpg.collapsing_header(label="Debug"):
@@ -542,18 +542,18 @@ class GUI:
                 self.cam.orbit(self.prev_mouseX, self.prev_mouseY, x, y)
                 self.prev_mouseX = x
                 self.prev_mouseY = y
-            
+
             self.need_update = True
 
             if self.debug:
                 dpg.set_value("_log_pose", str(self.cam.pose))
-                
-        
+
+
         def callback_camera_end_rotate(sender, app_data):
             self.rotating = False
             self.prev_mouseX = None
             self.prev_mouseY = None
-        
+
         def callback_camera_wheel_scale(sender, app_data):
 
             if not dpg.is_item_focused("_primary_window"):
@@ -580,7 +580,7 @@ class GUI:
 
             if self.debug:
                 dpg.set_value("_log_pose", str(self.cam.pose))
-        
+
         with dpg.handler_registry():
             dpg.add_mouse_click_handler(button=dpg.mvMouseButton_Left, callback=callback_camera_start_rotate)
             dpg.add_mouse_drag_handler(button=dpg.mvMouseButton_Left, callback=callback_camera_drag_rotate)
@@ -637,8 +637,8 @@ if __name__ == '__main__':
     safe_state(args.quiet)
     dataset = model.extract(args)
     pipe = pipeline.extract(args)
-    
-    
+
+
     pbr_kwargs = dict()
     scene_dict = load_ckpts_paths(args.source_dir)
     TFs_names = list(scene_dict.keys())
@@ -647,7 +647,7 @@ if __name__ == '__main__':
     opacity_transforms = []
     TFcount=0
     for TFs_name in TFs_names:
-        
+
         palette_color_transform = LearningPaletteColor()
         palette_color_transform.create_from_ckpt(f"{scene_dict[TFs_name]['palette']}")
         palette_color_transforms.append(palette_color_transform)
@@ -656,14 +656,14 @@ if __name__ == '__main__':
         opacity_transform = LearningOpacityTransform(opacity_factor=opacity_factor)
         opacity_transforms.append(opacity_transform)
         TFcount+=1
-        
-        
+
+
     light_transform = LearningLightTransform(theta=180, phi=0)
     # load gaussians
     gaussians_composite = scene_composition(scene_dict, dataset)
     bg_color = [1, 1, 1] if dataset.white_background else [0, 0, 0]
     background = torch.tensor(bg_color, dtype=torch.float32, device="cuda")
-    
+
     render_kwargs = {
         "pc": gaussians_composite,
         "pipe": pipe,
@@ -675,15 +675,15 @@ if __name__ == '__main__':
             "light_transform": light_transform
         }
     }
-    
+
     # ic(scene_dict)
     # ic(checkpoints)
-        
+
     render_fn = render_fn_dict[args.type]
-    
+
     #* remove this if remove --vo argument
-    
-    
+
+
     H, W = 800, 800
     fovx = 30 * np.pi / 180
     fovy = focal2fov(fov2focal(fovx, W), H)
@@ -699,7 +699,7 @@ if __name__ == '__main__':
         view_config_file = f"{args.view_config}/transforms_test.json"
         view_dict = load_json_config(view_config_file)
         all_views = view_dict["frames"]
-        c2w = np.array(all_views[0]["transform_matrix"]).reshape(4, 4) 
+        c2w = np.array(all_views[0]["transform_matrix"]).reshape(4, 4)
         c2w /= 2
         # c2w = np.array([
         #         [
@@ -728,11 +728,11 @@ if __name__ == '__main__':
         #         ]
         #     ])
         c2w[:3, 1:3] *= -1
-    
+
     windows = GUI(H, W, fovy,
                   c2w=c2w, center=np.zeros(3),
                   render_fn=render_fn, render_kwargs=render_kwargs, TFnums=TFs_nums,
                   mode=args.type, debug=args.gui_debug)
-    
+
     while dpg.is_dearpygui_running():
         windows.render()

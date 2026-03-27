@@ -60,7 +60,7 @@ def save_training_vis(viewpoint_cam, gaussians, background, render_fn, pipe, opt
                 render_pkg["pseudo_normal"] * 0.5 + 0.5,
             ]
 
-            
+
             visualization_list.extend([
                 render_pkg["diffuse_color"],
                 render_pkg["shininess"].repeat(3, 1, 1),
@@ -90,7 +90,7 @@ def load_json_config(json_file):
 def load_ckpts_paths(source_dir):
     TFs_folders = sorted(glob.glob(f"{source_dir}/TF*"))
     TFs_names = [os.path.basename(folder) for folder in TFs_folders]
-  
+
     ckpts_transforms = {}
     for idx, TF_folder in enumerate(TFs_folders):
         one_TF_json = {'path': None, 'palette':None, 'transform': [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]}
@@ -110,7 +110,7 @@ def scene_composition(scene_dict: dict, dataset: ModelParams):
         gaussians = GaussianModel(dataset.sh_degree, render_type="phong")
         print("Compose scene from GS path:", scene_dict[scene]["path"])
         gaussians.my_load_ply(scene_dict[scene]["path"], quantised=True, half_float=True)
-        
+
         torch_transform = torch.tensor(scene_dict[scene]["transform"], device="cuda").reshape(4, 4)
         gaussians.set_transform(transform=torch_transform)
 
@@ -123,7 +123,7 @@ def scene_composition(scene_dict: dict, dataset: ModelParams):
     return gaussians_composite
 
 
-    
+
 
 def inverse_training(args, dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams):
     first_iter = 0
@@ -133,7 +133,7 @@ def inverse_training(args, dataset: ModelParams, opt: OptimizationParams, pipe: 
     """
     training_cams_json = load_json_config(os.path.join(dataset.source_path, "transforms_train.json"))
     testing_cams_json = load_json_config(os.path.join(dataset.source_path, "transforms_test.json"))
-    
+
     scene_dict = load_ckpts_paths(args.source_dir)
     gaussians = scene_composition(scene_dict, dataset)
     gaussians.freeze_attributes()
@@ -147,15 +147,15 @@ def inverse_training(args, dataset: ModelParams, opt: OptimizationParams, pipe: 
         palette_color_transform.create_from_ckpt(f"{scene_dict[TFs_name]['palette']}")
         palette_color_transform.training_setup(opt)
         palette_color_transforms.append(palette_color_transform)
-        
+
         opacity_transform = LearningOpacityTransform()
         opacity_transform.training_setup(opt)
         opacity_transforms.append(opacity_transform)
-    
+
     lighting_transform = LearningLightTransform()
     # lighting_transform.useHeadLight = False
     # lighting_transform.training_setup(opt)
-    
+
     if args.light_type != 'Headlight':
         lighting_transform.useHeadLight = False
     # lighting_transform.training_setup(opt)
@@ -165,7 +165,7 @@ def inverse_training(args, dataset: ModelParams, opt: OptimizationParams, pipe: 
     pbr_kwargs["palette_colors"] = palette_color_transforms
     pbr_kwargs["opacity_factors"] = opacity_transforms
     pbr_kwargs["light_transform"] = lighting_transform
-        
+
     """ Prepare render function and bg"""
     render_fn = render_fn_dict["inverse"]
     bg_color = [1, 1, 1] if dataset.white_background else [0, 0, 0]
@@ -181,18 +181,18 @@ def inverse_training(args, dataset: ModelParams, opt: OptimizationParams, pipe: 
     fovx = training_cams_json["camera_angle_x"]
     fovy = focal2fov(fov2focal(fovx, W), H)
     cam_kwargs = {"FoVx": fovx, "FoVy": fovy, "H": 800, "W": 800, "cx": None, "cy": None}
-    
+
     for iteration in progress_bar:
         # Pick a random Camera
         loss = 0
         """Input data processing"""
         training_cams_frame = training_cams_frames[randint(0, len(training_cams_frames) - 1)]
-        c2w = np.array(training_cams_frame['transform_matrix'], dtype=np.float32).reshape(4, 4) 
+        c2w = np.array(training_cams_frame['transform_matrix'], dtype=np.float32).reshape(4, 4)
         c2w[:3, 1:3] *= -1
         w2c = np.linalg.inv(c2w)
         R = w2c[:3, :3].T # R is stored transposed due to 'glm' in CUDA code
         T = w2c[:3, 3]
-        
+
         image_path = os.path.join(dataset.source_path, training_cams_frame["file_path"] + '.png')
         image_name = Path(image_path).stem
         image, _ = load_img(image_path)
@@ -203,7 +203,7 @@ def inverse_training(args, dataset: ModelParams, opt: OptimizationParams, pipe: 
         custom_cam = Camera(colmap_id=0, R=R, T=T,
                             FoVx=fovx, FoVy=fovy, fx=None, fy=None, cx=None, cy=None,
                             image=image,image_name=image_name, uid=0)
-        
+
         # Render
         pbr_kwargs["iteration"] = iteration - first_iter
         render_pkg = render_fn(custom_cam, gaussians, pipe, background,
@@ -211,7 +211,7 @@ def inverse_training(args, dataset: ModelParams, opt: OptimizationParams, pipe: 
 
         # Loss
         tb_dict = render_pkg["tb_dict"]
-        loss += render_pkg["loss"]    
+        loss += render_pkg["loss"]
         loss.backward()
 
         with torch.no_grad():
@@ -226,7 +226,7 @@ def inverse_training(args, dataset: ModelParams, opt: OptimizationParams, pipe: 
                     pbar_dict[k] = f"{ema_dict_for_log[k]:.{7}f}"
             # if iteration % 10 == 0:
             progress_bar.set_postfix(pbar_dict)
-            
+
             #* update compoenents
             for component in pbr_kwargs.values():
                 try:
@@ -256,12 +256,12 @@ def eval_render(cam_kwargs,dataset, testing_cams_json, gaussians, render_fn, pip
     testing_cams_frames = testing_cams_json['frames']
     for imageIdx in range(0, len(testing_cams_frames) - 1):
         training_cams_frame = testing_cams_frames[imageIdx]
-        c2w = np.array(training_cams_frame['transform_matrix'], dtype=np.float32).reshape(4, 4) 
+        c2w = np.array(training_cams_frame['transform_matrix'], dtype=np.float32).reshape(4, 4)
         c2w[:3, 1:3] *= -1
         w2c = np.linalg.inv(c2w)
         R = w2c[:3, :3].T # R is stored transposed due to 'glm' in CUDA code
         T = w2c[:3, 3]
-        
+
         image_path = os.path.join(dataset.source_path, training_cams_frame["file_path"] + '.png')
         image_name = Path(image_path).stem
         image, _ = load_img(image_path)
@@ -272,7 +272,7 @@ def eval_render(cam_kwargs,dataset, testing_cams_json, gaussians, render_fn, pip
         custom_cam = Camera(colmap_id=0, R=R, T=T,
                             FoVx=cam_kwargs['FoVx'], FoVy=cam_kwargs['FoVy'], fx=None, fy=None, cx=None, cy=None,
                             image=image,image_name=image_name, uid=0)
-        
+
         # Render
         render_pkg = render_fn(custom_cam, gaussians, pipe, background,
                             opt=opt, is_training=False, dict_params=pbr_kwargs)
@@ -299,8 +299,8 @@ if __name__ == "__main__":
     parser.add_argument('--output', default="./capture_trace", help="Output dir.")
     parser.add_argument("--checkpoint_interval", type=int, default=5000)
     parser.add_argument("-c", "--checkpoint", type=str, default=None)
-    
-    
+
+
     args = parser.parse_args(sys.argv[1:])
     print(f"Current model path: {args.model_path}")
     print(f"Current rendering type:  {args.type}")

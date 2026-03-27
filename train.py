@@ -61,7 +61,7 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
 
 
     pbr_kwargs = dict()
-    
+
     #* initialize optimizable palette color
     palette_color_transforms = []
     palette_color_transform = LearningPaletteColor()
@@ -69,7 +69,7 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
     palette_color_transform.training_setup(opt)
     palette_color_transforms.append(palette_color_transform)
     pbr_kwargs["palette_colors"] = palette_color_transforms
-    
+
 
     """ Prepare render function and bg"""
     # Emission: Stage 1 uses SH render, will switch to emission at emission_start_iter
@@ -109,11 +109,11 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
 
         loss = 0
         viewpoint_cam = viewpoint_stack.pop(randint(0, len(viewpoint_stack) - 1))
-        
+
         # Render
         if (iteration - 1) == args.debug_from:
             pipe.debug = True
-                
+
         pbr_kwargs["iteration"] = iteration - first_iter
         render_pkg = render_fn(viewpoint_cam, gaussians, pipe, background,
                                opt=opt, is_training=True, dict_params=pbr_kwargs)
@@ -125,14 +125,14 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
         # Loss
         tb_dict = render_pkg["tb_dict"]
         loss += render_pkg["loss"]
-        
-        if is_phong: 
+
+        if is_phong:
             #* opacity loss
             points_opacity = gaussians.get_opacity[visibility_filter]
             Lalpha_regul = points_opacity.abs().mean()
             loss += 0.001*Lalpha_regul
-            
-        
+
+
         loss.backward()
 
         with torch.no_grad():
@@ -168,7 +168,7 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
                         dataset.white_background and iteration == opt.densify_from_iter):
                     gaussians.reset_opacity()
             elif iteration%opt.densification_interval==0:# remove not rendered points after desify iters
-                gaussians.prune(1/255, scene.cameras_extent, None) 
+                gaussians.prune(1/255, scene.cameras_extent, None)
 
             # Optimizer step
             gaussians.step()
@@ -182,7 +182,7 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
                 except:
                     pass
 
-            
+
             # save checkpoints
             if iteration % args.save_interval == 0 or iteration == args.iterations:
                 print("\n[ITER {}] Saving Gaussians".format(iteration))
@@ -192,7 +192,7 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
                     scene.save(iteration, is_phong=is_phong)
 
             if iteration % args.checkpoint_interval == 0 or iteration == args.iterations:
-                
+
                 torch.save((gaussians.capture(), iteration),
                            os.path.join(scene.model_path, "chkpnt" + str(iteration) + ".pth"))
 
@@ -205,10 +205,10 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
                             print("\n[ITER {}] Saving Checkpoint".format(iteration))
                         except:
                             pass
-                    
+
                     print("[ITER {}] Saving {} Checkpoint".format(iteration, com_name))
 
-    
+
     if is_phong:
         scene.gaussians.produce_clusters(store_dict_path=scene.model_path)
         scene.gaussians.apply_clustering(codebook_dict=scene.gaussians._codebook_dict)
@@ -225,7 +225,7 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
         with open(meta_path, "w", encoding="utf-8") as f:
             json.dump(semantic_meta, f, indent=2, ensure_ascii=False)
         print(f"[Semantic] Saved semantic metadata: {meta_path}")
-       
+
 
     # if dataset.eval:
     #     eval_render(scene, gaussians, render_fn, pipe, background, opt, pbr_kwargs)
@@ -268,7 +268,7 @@ def training_report(tb_writer, iteration, tb_dict, scene: Scene, renderFunc, pip
                         render_pkg.get("normal", torch.zeros_like(image)) / 2 + 0.5 * opacity, 0.0, 1.0)
 
                     # Phong
-                    diffuse_term = torch.clamp(render_pkg.get("diffuse_term", torch.zeros_like(image)), 0.0, 1.0) # base color 
+                    diffuse_term = torch.clamp(render_pkg.get("diffuse_term", torch.zeros_like(image)), 0.0, 1.0) # base color
                     specular_term = torch.clamp(render_pkg.get("specular_term", torch.zeros_like(image)), 0.0, 1.0) # roughness
                     ambient_term = torch.clamp(render_pkg.get("ambient_factor", torch.zeros_like(depth)), 0.0, 1.0) # metallic
                     image_pbr = render_pkg.get("phong", torch.zeros_like(image))
@@ -358,7 +358,7 @@ def eval_render(scene, gaussians, render_fn, pipe, background, opt, pbr_kwargs):
     os.makedirs(os.path.join(args.model_path, 'eval', 'gt'), exist_ok=True)
     os.makedirs(os.path.join(args.model_path, 'eval', 'normal'), exist_ok=True)
     if gaussians.use_phong:
-        os.makedirs(os.path.join(args.model_path, 'eval', 'diffuse_color'), exist_ok=True) # base color 
+        os.makedirs(os.path.join(args.model_path, 'eval', 'diffuse_color'), exist_ok=True) # base color
         os.makedirs(os.path.join(args.model_path, 'eval', 'shininess'), exist_ok=True) # roughness
         os.makedirs(os.path.join(args.model_path, 'eval', 'light_intensity'), exist_ok=True) # metallic
         os.makedirs(os.path.join(args.model_path, 'eval', 'ambient_factor'), exist_ok=True) #lights
@@ -433,13 +433,13 @@ if __name__ == "__main__":
     parser.add_argument("--quiet", action="store_true")
     parser.add_argument("--checkpoint_interval", type=int, default=5000)
     parser.add_argument("-c", "--checkpoint", type=str, default=None)
-    
-    
+
+
     args = parser.parse_args(sys.argv[1:])
     print(f"Current model path: {args.model_path}")
     print(f"Current rendering type:  {args.type}")
     print("Optimizing " + args.model_path)
-    
+
     safe_state(args.quiet)
 
     #* this is a PyTorch function that will detect any anomaly in the computation graph, for debug purposes

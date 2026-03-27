@@ -36,7 +36,7 @@ def load_json_config(json_file):
 def load_ckpts_paths(source_dir, validTFs=[]):
     TFs_folders = sorted(glob.glob(f"{source_dir}/TF*"))
     TFs_names = [os.path.basename(folder) for folder in TFs_folders]
-  
+
     ckpts_transforms = {}
     for idx, TF_folder in enumerate(TFs_folders):
         if TFs_names[idx] not in validTFs:
@@ -58,7 +58,7 @@ def scene_composition(scene_dict: dict, dataset: ModelParams):
         gaussians = GaussianModel(dataset.sh_degree, render_type="phong")
         print("Compose scene from GS path:", scene_dict[scene]["path"])
         gaussians.my_load_ply(scene_dict[scene]["path"], quantised=True, half_float=True)
-        
+
         torch_transform = torch.tensor(scene_dict[scene]["transform"], device="cuda").reshape(4, 4)
         gaussians.set_transform(transform=torch_transform)
 
@@ -125,7 +125,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     dataset = model.extract(args)
     pipe = pipeline.extract(args)
-    
+
 
     # load configs
     view_config_file = f"{args.view_config}/transforms_test.json"
@@ -139,7 +139,7 @@ if __name__ == '__main__':
     TFs_nums = len(TFs_names)
 
     view_dict = load_json_config(view_config_file)
-    
+
     if not args.transform_ckpts:
         # load palette
         palette_color_transforms = []
@@ -149,10 +149,10 @@ if __name__ == '__main__':
             palette_color_transform.create_from_ckpt(f"{scene_dict[TFs_name]['palette']}")
             palette_color_transforms.append(palette_color_transform)
             # ic(palette_color_transform.palette_color)
-            
+
             opacity_transform = LearningOpacityTransform()
             opacity_transforms.append(opacity_transform)
-            
+
         light_transform = LearningLightTransform(theta=180, phi=0)
     else:
         palette_color_transforms = []
@@ -166,8 +166,8 @@ if __name__ == '__main__':
             opacity_transform.create_from_ckpt(f"{args.transform_ckpts}/opacity_factors_{idx}_chkpnt.pth")
             opacity_transforms.append(opacity_transform)
             # ic(opacity_transform.opacity_factor)
-            
-            
+
+
         light_transform = LearningLightTransform(theta=180, phi=0)
         light_transform.create_from_ckpt(f"{args.transform_ckpts}/light_transform_chkpnt.pth")
     # load gaussians
@@ -180,7 +180,7 @@ if __name__ == '__main__':
     for capture_type in capture_list:
         capture_type_dir = os.path.join(capture_dir, capture_type)
         os.makedirs(capture_type_dir, exist_ok=True)
-    
+
 
     bg = args.background_color
     if bg is None:
@@ -213,7 +213,7 @@ if __name__ == '__main__':
                 "opacity_factors": opacity_transforms,
             }
         }
-    
+
     if not args.useHeadlight:
         render_kwargs["dict_params"]["light_transform"].useHeadLight = False
 
@@ -232,8 +232,8 @@ if __name__ == '__main__':
         light_angle = cam_info.get('light_angle', None)
         # exit()
 
-        c2w = np.array(cam_pose, dtype=np.float32).reshape(4, 4) 
-        
+        c2w = np.array(cam_pose, dtype=np.float32).reshape(4, 4)
+
         c2w[:3, 1:3] *= -1
         w2c = np.linalg.inv(c2w)
         R = w2c[:3, :3].T # R is stored transposed due to 'glm' in CUDA code
@@ -241,7 +241,7 @@ if __name__ == '__main__':
         custom_cam = Camera(colmap_id=0, R=R, T=T,
                             FoVx=fovx, FoVy=fovy, fx=None, fy=None, cx=None, cy=None,
                             image=torch.zeros(3, H, W), image_name=None, uid=0)
-      
+
         if light_angle is not None:
             render_kwargs["dict_params"]["light_transform"].set_light_theta_phi(light_angle[0], light_angle[1])
 
@@ -258,19 +258,19 @@ if __name__ == '__main__':
                     render_pkg[capture_type] = render_pkg[capture_type] + (1 - render_pkg['opacity']) * bg
                 elif capture_type in ["ambient_term", "specular_term", "diffuse_term"]:
                     render_pkg[capture_type] = render_pkg[capture_type] + (1 - render_pkg['opacity']) * bg
-            
+
                 save_image(render_pkg[capture_type], f"{capture_dir}/{capture_type}/frame_{int(idx):04d}.png")
         toc = time_ns()
         time_log.append((toc - tic)/1e9)
     time_log = np.array(time_log)
     print(f"Averaged Rendering time: {time_log.mean()*1e3} ms")
     print(f"FPS: {1/time_log.mean()}")
-    
+
     if (args.evaluation and not args.EvalTime):
         GTImgPaths = sorted(glob.glob(f"{args.view_config}/test/*.png"))
         evalImgPaths = sorted(glob.glob(f"{capture_dir}/phong/*.png"))
         psnr_test = 0
-        
+
         for idx, evalImgPath in enumerate(evalImgPaths):
             evalImg = cv2.imread(evalImgPath)
             GTImg = cv2.imread(GTImgPaths[idx])
