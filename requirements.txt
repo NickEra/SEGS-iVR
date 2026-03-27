@@ -1,0 +1,36 @@
+# PyTorch (CUDA 11.8)
+torch==2.1.2+cu118
+torchvision==0.16.2+cu118
+
+# CUDA extensions (installed locally via pip install -e)
+-e ./submodules/diff-gaussian-rasterization
+-e ./submodules/simple-knn
+
+# Numerics
+numpy==1.23.3
+scipy==1.10.0
+
+# PLY / Mesh
+plyfile==1.1
+trimesh>=4.0.0
+
+# Image I/O
+Pillow==11.0.0
+imageio==2.22.2
+opencv-python==4.6.0.66
+pyexr==0.4.0
+
+# Deep learning utilities
+einops==0.8.0
+kornia==0.7.0
+lpips==0.1.4
+tqdm==4.64.1
+
+# Visualization
+matplotlib==3.7.1
+dearpygui==1.10.1
+
+# Config & NLI
+pyyaml>=6.0
+openai>=2.0.0
+requests>=2.31.0
