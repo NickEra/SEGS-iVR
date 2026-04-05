@@ -50,11 +50,11 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
                                         "iteration_" + str(scene.loaded_iter),
                                         "point_cloud.ply"))
     else:
+        # Set semantic_label BEFORE create_from_pcd so _semantic_id tensor is initialized correctly
+        if getattr(dataset, "semantic_id", -1) >= 0:
+            gaussians.semantic_label = dataset.semantic_id
+            print(f"[Semantic] Training component: {dataset.semantic_name} (id={dataset.semantic_id})")
         gaussians.create_from_pcd(scene.scene_info.point_cloud, scene.cameras_extent)
-
-    if getattr(dataset, "semantic_id", -1) >= 0:
-        gaussians.semantic_label = dataset.semantic_id
-        print(f"[Semantic] Training component: {dataset.semantic_name} (id={dataset.semantic_id})")
 
     # exit()
     gaussians.training_setup(opt)
@@ -167,7 +167,7 @@ def training(dataset: ModelParams, opt: OptimizationParams, pipe: PipelineParams
                 if iteration % opt.opacity_reset_interval == 0 or (
                         dataset.white_background and iteration == opt.densify_from_iter):
                     gaussians.reset_opacity()
-            elif iteration%opt.densification_interval==0:# remove not rendered points after desify iters
+            elif not _emission_switched and iteration%opt.densification_interval==0:# remove not rendered points after desify iters
                 gaussians.prune(1/255, scene.cameras_extent, None)
 
             # Optimizer step

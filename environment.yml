@@ -1,0 +1,31 @@
+name: segs-ivr
+channels:
+  - pytorch
+  - nvidia
+  - defaults
+dependencies:
+  - python=3.9
+  - pip
+  - pip:
+      - setuptools==63.4.1
+      - numpy==1.23.3
+      - scipy==1.10.0
+      - plyfile==1.1
+      - pyquaternion==0.9.9
+      - trimesh>=4.0.0
+      - Pillow==11.0.0
+      - imageio==2.22.2
+      - opencv-python==4.6.0.66
+      - opencv-python-headless==4.9.0.80
+      - pyexr==0.4.0
+      - einops==0.8.0
+      - kornia==0.7.0
+      - lpips==0.1.4
+      - tqdm==4.64.1
+      - matplotlib==3.7.1
+      - dearpygui==1.10.1
+      - dearpygui-ext==0.9.5
+      - pyyaml>=6.0
+      - openai>=2.0.0
+      - requests>=2.31.0
+      - icecream==2.1.3

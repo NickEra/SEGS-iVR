@@ -1,7 +1,7 @@
 #!/bin/bash
 # Train carp components with emission mode for Unity VR deployment
 
-DATASET_ROOT="Data/carp"
+DATASET_ROOT="input/carp"
 OUTPUT_ROOT="output/carp"
 CONFIG="configs/carp.yaml"
 ITERATIONS=35000

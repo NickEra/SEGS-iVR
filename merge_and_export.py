@@ -420,7 +420,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
     parser.add_argument("--model_root", required=True)
-    parser.add_argument("--output_dir", default="unity_export")
+    parser.add_argument("--output_dir", default="output/unity_export")
     parser.add_argument("--iteration", type=int, default=30000)
     parser.add_argument("--unity_format", action="store_true",
                         help="Export PLY in Unity InputSplatData layout (252 bytes/vertex)")

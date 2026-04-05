@@ -24,10 +24,8 @@ env/
 Thumbs.db
 
 # Data & Output
-Data/
-data/
+input/
 output/
-unity_export/
 *.ply
 *.pth
 *.pt
@@ -42,6 +40,9 @@ events.out.tfevents.*
 *.o
 *.cubin
 *.fatbin
+
+# Claude Code
+.claude/
 
 # Jupyter
 .ipynb_checkpoints/
