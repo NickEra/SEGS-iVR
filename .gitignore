@@ -41,7 +41,7 @@ events.out.tfevents.*
 *.cubin
 *.fatbin
 
-# Claude Code
+# Local config
 .claude/
 
 # Jupyter

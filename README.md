@@ -9,8 +9,6 @@ For the Unity VR rendering frontend, see [UnityGS-VR-NLI](https://github.com/Nic
 ## Setup
 
 ```bash
-git clone --recursive https://github.com/NickEra/SEGS-iVR.git
-cd SEGS-iVR
 conda env create --file environment.yml
 conda activate segs-ivr
 ```
